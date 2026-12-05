@@ -29,7 +29,7 @@ flowchart LR
   Channels --> GW[Webhook gateway<br/>HMAC-SHA256 verify, dedupe, idempotency]
   GW --> Q[Burst buffer<br/>Redis, drain locks]
   Q --> WF[Orchestration<br/>n8n production workflow]
-  WF --> AI[AI layer]
+  WF --> AI
   subgraph AI[AI layer]
     CL[Intent, sentiment, urgency classification]
     RAG[RAG over tenant knowledge<br/>pgvector]
@@ -51,7 +51,7 @@ flowchart LR
 ## Four decisions that shaped it
 
 ### 1. Tenant isolation in the database, not only in the app
-Every business shares one database. Isolation is enforced with PostgreSQL row-level security on every tenant table, plus five-level role-based access control. A bug in an API route can't return another tenant's rows, because the database refuses them. To test policies like these as real users, I wrote [rls-guard](https://github.com/grindctrl/rls-guard), an open-source library that runs each check inside a transaction that always rolls back.
+Every business shares one database. Isolation is enforced with PostgreSQL row-level security on every tenant table, plus five-level role-based access control. A bug in an API route that runs with the user's token can't return another tenant's rows, because the database refuses them. Policies like these can be tested as real users with [rls-guard](https://github.com/grindctrl/rls-guard), my open-source library, which runs each check inside a transaction that always rolls back.
 
 ### 2. Route between LLM providers and record every cent
 Replies go through a routing layer across OpenAI, Anthropic Claude and OpenRouter, so the product is not tied to one provider. Every call is written to a per-tenant cost ledger, which makes each customer's AI cost visible.
